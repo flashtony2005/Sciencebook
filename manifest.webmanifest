@@ -1,0 +1,18 @@
+{
+  "name": "反复听 · 做科学与工程的艺术",
+  "short_name": "反复听",
+  "description": "《The Art of Doing Science and Engineering》中英对照 · 神经语音反复听 36 章",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2ece0",
+  "theme_color": "#f2ece0",
+  "icons": [
+    { "src": "./icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
