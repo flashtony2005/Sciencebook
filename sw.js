@@ -1,5 +1,5 @@
 /* 反复听 · Service Worker（离线壳 + 章节音频缓存） */
-const VER = 'recite-v2';
+const VER = 'recite-v3';
 const SHELL = VER + '-shell';
 const AUDIO = VER + '-audio';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
@@ -27,8 +27,8 @@ self.addEventListener('fetch', e => {
   let url;
   try { url = new URL(req.url); } catch (_) { return; }
 
-  // 1) 章节音频（跨域 media.doubao.com）：缓存优先，取不到再走网络
-  if (/media\.doubao\.com$/.test(url.hostname)) {
+  // 1) 音频（同源 /assets/ch/、/assets/w/）：缓存优先；未命中则边取边存
+  if (url.origin === location.origin && /^\/assets\/(ch|w)\//.test(url.pathname)) {
     e.respondWith((async () => {
       const hit = await caches.match(req.url);
       if (hit) {
@@ -36,7 +36,12 @@ self.addEventListener('fetch', e => {
         h.set('x-sw', 'mem');
         return new Response(hit.body, { status: 200, statusText: 'OK', headers: h });
       }
-      return fetch(req);
+      const r = await fetch(req);
+      if (r && r.status === 200 && r.type !== 'opaque') {
+        const copy = r.clone();
+        caches.open(AUDIO).then(c => c.put(req.url, copy)).catch(() => {});
+      }
+      return r;
     })());
     return;
   }
