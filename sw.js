@@ -1,7 +1,7 @@
 /* 反复听 · Service Worker（离线壳 + 章节音频缓存） */
-const VER = 'recite-v3';
+const VER = 'recite-v4';
 const SHELL = VER + '-shell';
-const AUDIO = VER + '-audio';
+const AUDIO = 'recite-audio-v1';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
