@@ -382,7 +382,7 @@
   <header>离线听 · 本机缓存<span id="dlSum" style="font-weight:400;color:var(--muted);font-size:11.5px;margin-left:8px"></span><button class="x" id="dlsheetX">✕</button></header>
   <ul class="chlist" id="dllist"></ul>
   <div class="dlnote">
-    <b>缓存</b>：整章存进本机，断网也能打开本页、能听、能看逐词高亮、能点词（首次需联网打开一次）。再点「已缓存」可删除。<br>
+    <b>缓存</b>：整章存进本机（含本章公式与插图），断网也能打开本页、能听、能看逐词高亮、能点词、能看到图（首次需联网打开一次）。再点「已缓存」可删除。<br>
     <b>⬇</b>：把整章存成 m4a 到「文件 → 下载」，用系统播放器听，但没有高亮和点词。<br>
     iPhone：Safari 分享 →「添加到主屏幕」，从图标进入就是独立 App，断网可用、也不怕浏览器清缓存。<br>
     单章 10–18MB，全部 344MB。建议只缓存常听的那几章。
@@ -941,6 +941,7 @@
 
   /* ---------- PWA：本机缓存（断网可听可看） ---------- */
   const AUDIO_CACHE = 'recite-audio-v1';
+  const FIG_CACHE = 'recite-fig-v1';
   const hasCache = (typeof caches !== 'undefined');
   let CACHED = new Map();
   let lastBlobURL = null, audioSeq = 0;
@@ -980,6 +981,16 @@
       const cache = await caches.open(AUDIO_CACHE);
       await cache.put(url, new Response(blob, {headers:{'content-type':'audio/mp4','x-size':String(blob.size)}}));
       CACHED.set(url, blob.size);
+      // 顺带把本章的公式与插图存进本机（断网也能看到图）
+      try{
+        const fc = await caches.open(FIG_CACHE);
+        const names = [...new Set((c.figs||[]).filter(f=>f[2]).map(f=>f[2]))];
+        await Promise.all(names.map(async n=>{
+          const u = new URL('assets/fig/'+String(n).replace('fig-','f'), location.href).href;
+          if(await fc.match(u)) return;
+          try{ const rf = await fetch(u); if(rf.ok) await fc.put(u, rf); }catch(e){}
+        }));
+      }catch(e){}
       btn.disabled = false;
       renderDl();
       toast('已缓存到本机：'+c.num+'（断网也能听）');
@@ -1006,6 +1017,7 @@
     if(!dlClearBtn) return;
     dlClearBtn.addEventListener('click', async ()=>{
       try{ await caches.delete(AUDIO_CACHE); }catch(e){}
+      try{ await caches.delete(FIG_CACHE); }catch(e){}
       CACHED = new Map(); renderDl(); toast('已清空本机缓存');
     });
   }

@@ -1,7 +1,8 @@
 /* 反复听 · Service Worker（离线壳 + 章节音频缓存） */
-const VER = 'recite-v4';
+const VER = 'recite-v5';
 const SHELL = VER + '-shell';
 const AUDIO = 'recite-audio-v1';
+const FIG = 'recite-fig-v1';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +16,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== SHELL && k !== AUDIO).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k !== SHELL && k !== AUDIO && k !== FIG).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -27,8 +28,9 @@ self.addEventListener('fetch', e => {
   let url;
   try { url = new URL(req.url); } catch (_) { return; }
 
-  // 1) 音频（同源 /assets/ch/、/assets/w/）：缓存优先；未命中则边取边存
-  if (url.origin === location.origin && /^\/assets\/(ch|w)\//.test(url.pathname)) {
+  // 1) 音频与配图（同源 /assets/ch/、/assets/w/、/assets/fig/）：缓存优先；未命中则边取边存
+  const isFig = url.origin === location.origin && /^\/assets\/fig\//.test(url.pathname);
+  if (url.origin === location.origin && (/^\/assets\/(ch|w)\//.test(url.pathname) || isFig)) {
     e.respondWith((async () => {
       const hit = await caches.match(req.url);
       if (hit) {
@@ -39,7 +41,7 @@ self.addEventListener('fetch', e => {
       const r = await fetch(req);
       if (r && r.status === 200 && r.type !== 'opaque') {
         const copy = r.clone();
-        caches.open(AUDIO).then(c => c.put(req.url, copy)).catch(() => {});
+        caches.open(isFig ? FIG : AUDIO).then(c => c.put(req.url, copy)).catch(() => {});
       }
       return r;
     })());
